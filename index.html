@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>一次函数图像与性质 · 交互演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f5f7fb;
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            padding: 24px;
+            max-width: 900px;
+            width: 100%;
+        }
+        h2 {
+            font-weight: 500;
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 span {
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 0.9rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.04);
+            border: 1px solid #e9eef2;
+            touch-action: none;  /* 避免触摸时页面拖动 */
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-top: 24px;
+            align-items: flex-end;
+        }
+        .slider-group {
+            flex: 1 1 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .slider-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #334155;
+            display: flex;
+            justify-content: space-between;
+        }
+        .slider-group label span:last-child {
+            background: #f1f5f9;
+            padding: 2px 10px;
+            border-radius: 16px;
+            font-family: monospace;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            background: #4f46e5;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(79,70,229,0.5);
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        .info-panel {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 16px;
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 32px;
+            border: 1px solid #e2e8f0;
+            font-size: 0.95rem;
+            color: #1e293b;
+        }
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .info-item strong {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .badge {
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-family: monospace;
+        }
+        .function-expression {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+        .mono {
+            font-family: 'Fira Code', 'Courier New', monospace;
+        }
+        .note {
+            color: #64748b;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            text-align: center;
+        }
+        @media (max-width: 500px) {
+            .controls {
+                gap: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>
+        📐 一次函数图像与性质
+        <span>交互演示</span>
+    </h2>
+
+    <!-- Canvas 绘图区 -->
+    <canvas id="graphCanvas" width="700" height="600"></canvas>
+
+    <!-- 控制滑块 -->
+    <div class="controls">
+        <div class="slider-group">
+            <label>
+                斜率 <em>k</em>
+                <span id="kValueDisplay" class="mono">1.0</span>
+            </label>
+            <input type="range" id="kSlider" min="-3" max="3" value="1" step="0.1">
+        </div>
+        <div class="slider-group">
+            <label>
+                截距 <em>b</em>
+                <span id="bValueDisplay" class="mono">-3.3</span>
+            </label>
+            <input type="range" id="bSlider" min="-5" max="5" value="-3.3" step="0.1">
+        </div>
+    </div>
+
+    <!-- 函数信息面板 -->
+    <div class="info-panel">
+        <div class="info-item">
+            <span class="function-expression" id="funcExpression">y = 1.0x - 3.3</span>
+        </div>
+        <div class="info-item">
+            📍 与x轴交点：<span class="badge" id="xIntercept">(3.30, 0)</span>
+        </div>
+        <div class="info-item">
+            📍 与y轴交点：<span class="badge" id="yIntercept">(0, -3.30)</span>
+        </div>
+        <div class="info-item">
+            📈 单调性：<span id="monotonicity" class="badge">递增</span>
+        </div>
+    </div>
+    <div class="note">
+        💡 拖动滑块改变斜率 <em>k</em> 或截距 <em>b</em> —— 图像实时更新 | 格点间距 = 1 单位
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- DOM 元素 ----------
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const kSlider = document.getElementById('kSlider');
+        const bSlider = document.getElementById('bSlider');
+        const kValueDisplay = document.getElementById('kValueDisplay');
+        const bValueDisplay = document.getElementById('bValueDisplay');
+        const funcExpression = document.getElementById('funcExpression');
+        const xInterceptSpan = document.getElementById('xIntercept');
+        const yInterceptSpan = document.getElementById('yIntercept');
+        const monotonicitySpan = document.getElementById('monotonicity');
+
+        // ---------- 坐标系参数 ----------
+        // 画布尺寸 (固定 700x600，但可以通过 CSS 缩放响应式)
+        const width = canvas.width;
+        const height = canvas.height;
+
+        // 坐标范围：x 从 -6 到 6，y 从 -5 到 5 (可根据需要调整)
+        const xMin = -6.5;
+        const xMax = 6.5;
+        const yMin = -5.5;
+        const yMax = 5.5;
+
+        // 将数学坐标转换为画布像素坐标
+        function toCanvasX(x) {
+            return ((x - xMin) / (xMax - xMin)) * width;
+        }
+
+        function toCanvasY(y) {
+            // 注意：画布 y 向下为正，数学 y 向上为正
+            return height - ((y - yMin) / (yMax - yMin)) * height;
+        }
+
+        // ---------- 当前 k, b 值 ----------
+        let k = parseFloat(kSlider.value);
+        let b = parseFloat(bSlider.value);
+
+        // ---------- 绘制函数 ----------
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            drawGrid();
+            drawAxes();
+            drawFunctionLine();
+            drawInterceptPoints();
+            updateInfoPanel();
+        }
+
+        // 绘制格点 (浅灰色网格)
+        function drawGrid() {
+            ctx.save();
+            ctx.strokeStyle = "#e9eef2";
+            ctx.lineWidth = 0.8;
+
+            // 垂直网格线 (x 整数位置)
+            for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
+                if (x === 0) continue; // 坐标轴单独绘制
+                const cx = toCanvasX(x);
+                ctx.beginPath();
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, height);
+                ctx.stroke();
+            }
+
+            // 水平网格线 (y 整数位置)
+            for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
+                if (y === 0) continue;
+                const cy = toCanvasY(y);
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(width, cy);
+                ctx.stroke();
+            }
+
+            // 更细的半格线 (可选，0.5 间距，让格点看起来更密)
+            ctx.strokeStyle = "#f1f5f9";
+            ctx.lineWidth = 0.4;
+            for (let x = Math.ceil(xMin * 2) / 2; x <= Math.floor(xMax * 2) / 2; x += 0.5) {
+                if (Math.abs(x - Math.round(x)) < 0.01) continue; // 整数线已画
+                const cx = toCanvasX(x);
+                ctx.beginPath();
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, height);
+                ctx.stroke();
+            }
+            for (let y = Math.ceil(yMin * 2) / 2; y <= Math.floor(yMax * 2) / 2; y += 0.5) {
+                if (Math.abs(y - Math.round(y)) < 0.01) continue;
+                const cy = toCanvasY(y);
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(width, cy);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 绘制坐标轴
+        function drawAxes() {
+            ctx.save();
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 1.8;
+            ctx.fillStyle = "#334155";
+            ctx.font = "12px 'Segoe UI', 'PingFang SC', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            // x 轴
+            const y0 = toCanvasY(0);
+            ctx.beginPath();
+            ctx.moveTo(0, y0);
+            ctx.lineTo(width, y0);
+            ctx.stroke();
+
+            // y 轴
+            const x0 = toCanvasX(0);
+            ctx.beginPath();
+            ctx.moveTo(x0, 0);
+            ctx.lineTo(x0, height);
+            ctx.stroke();
+
+            // 轴箭头 (简单绘制)
+            ctx.fillStyle = "#64748b";
+            // x 轴箭头
+            ctx.beginPath();
+            ctx.moveTo(width - 10, y0 - 5);
+            ctx.lineTo(width, y0);
+            ctx.lineTo(width - 10, y0 + 5);
+            ctx.fill();
+            // y 轴箭头
+            ctx.beginPath();
+            ctx.moveTo(x0 - 5, 10);
+            ctx.lineTo(x0, 0);
+            ctx.lineTo(x0 + 5, 10);
+            ctx.fill();
+
+            // 轴标签
+            ctx.fillStyle = "#475569";
+            ctx.font = "bold 14px 'Segoe UI', 'PingFang SC'";
+            ctx.fillText("x", width - 15, y0 - 15);
+            ctx.fillText("y", x0 + 15, 15);
+
+            // 刻度数字 (整数坐标)
+            ctx.font = "11px 'Segoe UI', 'PingFang SC', sans-serif";
+            ctx.fillStyle = "#475569";
+            for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
+                if (x === 0) continue;
+                const cx = toCanvasX(x);
+                ctx.fillText(x, cx, y0 + 14);
+            }
+            for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
+                if (y === 0) continue;
+                const cy = toCanvasY(y);
+                ctx.fillText(y, x0 - 16, cy);
+            }
+            // 原点 O
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 12px 'Segoe UI'";
+            ctx.fillText("O", x0 - 12, y0 + 14);
+
+            ctx.restore();
+        }
+
+        // 绘制一次函数直线 y = kx + b
+        function drawFunctionLine() {
+            // 计算直线与画布左右边界的交点，确保直线贯穿整个画布
+            const leftX = xMin;
+            const rightX = xMax;
+            const leftY = k * leftX + b;
+            const rightY = k * rightX + b;
+
+            const p1x = toCanvasX(leftX);
+            const p1y = toCanvasY(leftY);
+            const p2x = toCanvasX(rightX);
+            const p2y = toCanvasY(rightY);
+
+            ctx.save();
+            ctx.strokeStyle = "#4f46e5";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(p1x, p1y);
+            ctx.lineTo(p2x, p2y);
+            ctx.stroke();
+
+            // 添加发光效果或阴影，使直线更突出
+            ctx.shadowColor = "rgba(79, 70, 229, 0.3)";
+            ctx.shadowBlur = 8;
+            ctx.strokeStyle = "#4f46e5";
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 绘制与坐标轴的交点（大圆点 + 坐标标签）
+        function drawInterceptPoints() {
+            // x 轴交点: ( -b/k , 0 )  注意 k ≠ 0
+            const xIntercept = (k !== 0) ? -b / k : null;
+            const yIntercept = b; // (0, b)
+
+            ctx.save();
+            ctx.fillStyle = "#dc2626";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.shadowColor = "rgba(220, 38, 38, 0.4)";
+            ctx.shadowBlur = 6;
+            ctx.font = "bold 12px 'Segoe UI', 'PingFang SC', sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "bottom";
+
+            // 绘制 y 轴交点 (0, b)
+            if (yIntercept >= yMin && yIntercept <= yMax) {
+                const cx = toCanvasX(0);
+                const cy = toCanvasY(yIntercept);
+                ctx.beginPath();
+                ctx.arc(cx, cy, 7, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.stroke();
+                // 标签
+                ctx.fillStyle = "#1e293b";
+                ctx.shadowBlur = 0;
+                ctx.fillText(`(0, ${yIntercept.toFixed(2)})`, cx + 12, cy - 8);
+            }
+
+            // 绘制 x 轴交点 ( -b/k, 0 )
+            if (xIntercept !== null && xIntercept >= xMin && xIntercept <= xMax && k !== 0) {
+                ctx.fillStyle = "#dc2626";
+                ctx.shadowColor = "rgba(220, 38, 38, 0.4)";
+                ctx.shadowBlur = 6;
+                const cx = toCanvasX(xIntercept);
+                const cy = toCanvasY(0);
+                ctx.beginPath();
+                ctx.arc(cx, cy, 7, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.stroke();
+                // 标签
+                ctx.fillStyle = "#1e293b";
+                ctx.shadowBlur = 0;
+                ctx.fillText(`(${xIntercept.toFixed(2)}, 0)`, cx + 12, cy - 16);
+            }
+
+            ctx.restore();
+        }
+
+        // 更新下方的文字信息
+        function updateInfoPanel() {
+            // 格式化 k 和 b 的显示
+            kValueDisplay.textContent = k.toFixed(1);
+            bValueDisplay.textContent = b.toFixed(1);
+
+            // 函数解析式
+            let expr = `y = ${k.toFixed(1)}x`;
+            if (b >= 0) {
+                expr += ` + ${b.toFixed(1)}`;
+            } else {
+                expr += ` - ${Math.abs(b).toFixed(1)}`;
+            }
+            funcExpression.textContent = expr;
+
+            // 交点
+            const xInt = (k !== 0) ? (-b / k).toFixed(2) : '不存在';
+            xInterceptSpan.textContent = k !== 0 ? `(${xInt}, 0)` : '(无交点)';
+            yInterceptSpan.textContent = `(0, ${b.toFixed(2)})`;
+
+            // 单调性
+            if (k > 0) {
+                monotonicitySpan.textContent = '递增 ↗';
+                monotonicitySpan.style.background = "#dcfce7";
+                monotonicitySpan.style.color = "#166534";
+            } else if (k < 0) {
+                monotonicitySpan.textContent = '递减 ↘';
+                monotonicitySpan.style.background = "#fee2e2";
+                monotonicitySpan.style.color = "#991b1b";
+            } else {
+                monotonicitySpan.textContent = '常数函数';
+                monotonicitySpan.style.background = "#f1f5f9";
+                monotonicitySpan.style.color = "#475569";
+            }
+        }
+
+        // ---------- 事件监听 ----------
+        function onSliderChange() {
+            k = parseFloat(kSlider.value);
+            b = parseFloat(bSlider.value);
+            draw();
+        }
+
+        kSlider.addEventListener('input', onSliderChange);
+        bSlider.addEventListener('input', onSliderChange);
+
+        // 可选：支持触摸/鼠标在 Canvas 上拖动某个点？这里暂不实现复杂交互，保持简洁。
+        // 但为了触摸友好，防止 canvas 上的触摸事件引发页面缩放或滚动，已设置 touch-action: none。
+
+        // 窗口大小自适应？canvas 的 width/height 固定 700x600，CSS 宽度 100% 自适应。
+        // 如果需要高 DPI 支持，可以稍作调整，但保持简单。
+
+        // 初始绘制
+        draw();
+
+        // 若需要响应式调整画布清晰度（retina），可增加以下逻辑（可选）
+        function handleResize() {
+            // 本示例保持固定逻辑尺寸，不动态改变 canvas 像素比。
+            // 如需高清，可在初始化时根据 devicePixelRatio 调整。
+        }
+        window.addEventListener('resize', handleResize);
+
+    })();
+</script>
+</body>
+</html>
